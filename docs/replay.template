@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeamQueue • Receiver replay</title>
+<style>
+*{box-sizing:border-box}body{background:#081522;color:#edf7ff;font:16px/1.5 system-ui;margin:0}
+main{max-width:1140px;margin:auto;padding:32px 28px 54px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid #294255;padding-bottom:15px;font-size:18px;font-weight:700}
+small,.eyebrow{font:600 12px/1.5 monospace;letter-spacing:1.3px;color:#67e8ce}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;margin:26px 0 4px;line-height:1.15}
+h2{font-size:26px;letter-spacing:-.03em;margin:0 0 4px}p,footer{color:#afc2d4;max-width:80ch}label{color:#b5cbdf;font-size:14px}
+select,button{color:#eff8ff;background:#142c41;border:1px solid #35536b;padding:9px 11px;border-radius:7px;font-weight:600;font-size:15px;cursor:pointer}
+select{margin-left:8px}button:hover,select:hover{border-color:#55f0bd}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffc359}
+#play{background:#55ebc0;color:#081522;min-width:82px}.controls{display:flex;flex-wrap:wrap;gap:15px;margin:24px 0 16px}
+.panel{background:#0c1e2f;border:1px solid #233f54;border-radius:14px;padding:20px}input{flex:1;min-width:80px;accent-color:#55ebc0}
+#step,.num{font-variant-numeric:tabular-nums;font-size:15px}#lanes{margin:18px 0 10px}
+.lane{display:grid;grid-template-columns:100px 1fr 114px;align-items:center;border-top:1px solid #274055;padding:6px 0;gap:12px}.lane svg{width:100%;height:79px;display:block}
+.stats{text-align:right;font-variant-numeric:tabular-nums}.sub{font-size:13px;color:#abc2d8}.red{color:#ff8b80}.mint{color:#55ebc0}.gold{color:#ffc359}
+.legend{font-size:14px;display:flex;gap:20px;flex-wrap:wrap}.info{border-top:1px solid #30485e;padding-top:13px;font-size:14px}
+section{margin-top:34px}.meter{display:grid;grid-template-columns:175px 1fr 72px;gap:15px;align-items:center;margin:12px 0;font-size:15px}
+.track{height:11px;background:#18354b;border-radius:4px}.bar{height:11px;background:#648eac;border-radius:4px}.call{background:#10283a;padding:15px 18px;border-left:3px solid #52ebbf;margin-top:22px}
+footer{font-size:13px;margin-top:32px}a{color:#66eed3}
+@media(max-width:650px){main{padding:17px 12px}.panel{padding:12px}.lane{grid-template-columns:55px 1fr 75px;gap:5px;font-size:13px}.sub{font-size:11px}
+.meter{grid-template-columns:122px 1fr 50px;font-size:13px;gap:7px}.row{gap:8px}.legend{gap:10px;font-size:12px}select{max-width:210px}.num{font-size:13px}}
+</style>
+<main>
+<header><span>BeamQueue</span><small>60 GHz &nbsp; / &nbsp; OFFLINE REPLAY</small></header>
+<h1>Who gets the next sweep?</h1>
+<p>Four recorded vehicle passes share one simulated scanner. Each sweep measures 64 beams. The result arrives one sample later, unless the report is lost.</p>
+<div class="controls"><label>Group<select id="cell" aria-label="Replay group"></select></label><label>Scheduler<select id="policy"></select></label></div>
+<div class="panel">
+<div class="row"><button id="play">Play</button><input id="time" type="range" min="0" value="6" step="1" aria-label="Sample step"><span id="step"></span></div>
+<div id="lanes"></div>
+<div class="legend"><span class="mint">━ Best measured beam</span><span class="gold">━ Serving beam</span><span class="red">▪ Loss above 3 dB</span><span>│ Current step</span></div>
+<div class="info" id="event" style="margin-top:14px"></div>
+</div>
+<p class="sub" style="margin-top:9px">Beam ID increases from 0 at the bottom to 63 at the top. The full trace is visible to you for review. The scheduler sees only delivered scans and serving-beam readings. Each example uses the first loss mask.</p>
+<section>
+<div class="row"><h2>Across all 58 test groups</h2><label>Condition<select id="condition"></select></label></div>
+<p>Share of link observations more than 3 dB below the best recorded beam. Lower is better. Changing the condition updates this comparison only.</p>
+<div id="bars" style="margin-top:20px"></div><div class="call" id="effect"></div>
+</section>
+<section>
+<h2>What limits the receiver?</h2>
+<p>The primary test gave no clear reason to replace drop + age. With that rule, adding one step of feedback delay raised misses from 41.70% to 56.07%. Allowing a second sweep brought them down to 23.73% at the original delay.</p>
+<p style="margin-top:14px">Even with perfect foresight and reliable reports, the best possible schedule missed 29.07% under the one-sweep rule. Round robin missed 38.90% under the same conditions. The receiver had to adopt the winning beam from each delivered scan.</p>
+<details style="margin-top:18px"><summary style="cursor:pointer;color:#55ebc0">Why the common fade matters</summary>
+<p style="margin-top:8px">The stress test adds the same power offset to every direction on a link. A fade can trigger a new sweep even when switching beams would do nothing. Learned risk beat drop + age by 5.11 percentage points under this artificial stress. Simply choosing the oldest report did slightly better still.</p></details>
+</section>
+<footer>Measured powers from <a href="https://github.com/jmoraispk/Position-Beam-Prediction">Morais and Alkhateeb's DeepSense 6G snapshot</a>. Groups, report delays and losses are simulated. The common fade adds the same offset to all beams of each link using downsampled <a href="https://github.com/tudo-cni/immerse_dataset">IMMERSE</a> records by Haferkamp et al. (CC BY 4.0). Timing is in samples. This experiment does not measure throughput.</footer>
+</main>
+<script>
+const clips=@DATA@, cases=@CASES@;
+const names={round_robin:"Round robin",oldest:"Oldest report",drop:"Drop + age",blind:"Value, no drops",risk:"Learned risk",value:"Learned value"};
+const contexts={primary:"Primary · 10% loss",reliable:"No report loss",delay2:"Two-step delay",delay3:"Three-step delay",loss30:"30% report loss",two_scans:"Two sweeps",common_fade:"Common fade"};
+const el=id=>document.getElementById(id), time=el("time"), cell=el("cell"), policy=el("policy"), condition=el("condition");
+function options(input,obj){for(const [value,label] of Object.entries(obj))input.add(new Option(label,value))}
+options(cell,Object.fromEntries(Object.keys(clips).map(k=>[k,k])));options(policy,names);options(condition,contexts);
+cell.value="S8-01";policy.value="drop";
+let timer=null;
+function draw(){
+ const clip=clips[cell.value], r=clip.runs[policy.value], end=clip.best.length-1;
+ time.max=end;const t=Number(time.value);
+ el("step").textContent="Step "+t+" / "+end;
+ const x=i=>4+692*i/end,y=b=>68-b;
+ let lanes="";
+ for(let u=0;u<4;u++){
+  const loss=r.regret[t][u], b=r.held[t][u], selected=r.requested[t][u];
+  let best="",held="",miss="";
+  for(let i=0;i<=end;i++){
+   best+=(i?" L":"M")+x(i)+" "+y(clip.best[i][u]);
+   held+=(i?" H"+x(i)+" V":"M"+x(i)+" ")+y(r.held[i][u]);
+   if(r.regret[i][u]>3)miss+='<rect x="'+(x(i)-3)+'" y="74" width="6" height="5" fill="#ff786f"/>';
+  }
+  lanes+='<div class="lane"><div><strong>Link '+(u+1)+'</strong><div class="'+(selected?"mint":"sub")+'">'+(selected?"Scan":t?"Hold":"Initial")+'</div></div>'+
+    '<svg viewBox="0 0 700 82" preserveAspectRatio="none" aria-hidden="true"><path d="'+best+'" stroke="#55ebc0" stroke-width="2.5" fill="none"/>'+
+    '<path d="'+held+'" stroke="#ffc359" stroke-width="2.5" fill="none"/>'+miss+
+    '<path stroke="white" stroke-width="2" d="M'+x(t)+' 0V82"/></svg>'+
+    '<div class="stats"><strong class="'+(loss>3?"red":"")+'">'+loss.toFixed(2)+' dB</strong><div class="sub">Beam '+b+' / '+clip.best[t][u]+'</div></div></div>';
+ }
+ el("lanes").innerHTML=lanes;
+ const received=r.delivered[t].indexOf(1)+1;
+ el("event").textContent=(t===0?"Initial acquisition on all four links.":(t===1?"No report due.":received?"Report received for link "+received+".":"Previous report lost.")+" Scan link "+(r.requested[t].indexOf(1)+1)+".")+"   "+(256+68*t).toLocaleString("en-US")+" readings charged. Beam numbers show serving / best.";
+}
+function compare(){
+ const c=cases[condition.value], p=c.paired;
+ el("bars").innerHTML=Object.entries(c.policies).map(([k,v])=>'<div class="meter"><span>'+names[k]+'</span><div class="track"><div class="bar" style="width:'+v.miss_pct+'%;background:'+(k==="drop"?"#ffc359":k==="risk"?"#55ebc0":"#638ba8")+'"></div></div><span class="num">'+v.miss_pct.toFixed(2)+'%</span></div>').join("");
+ el("effect").textContent="Learned risk "+(p.improvement_pp>=0?"reduced":"increased")+" misses by "+Math.abs(p.improvement_pp).toFixed(2)+" percentage points versus drop + age. The paired 95% interval for the reduction is "+p.lo.toFixed(2)+" to "+p.hi.toFixed(2)+" points.";
+}
+function pause(){clearInterval(timer);timer=null;el("play").textContent="Play"}
+el("play").onclick=()=>{if(timer){pause();return}if(+time.value===+time.max)time.value=0;draw();el("play").textContent="Pause";timer=setInterval(()=>{time.value=+time.value+1;draw();if(+time.value>=+time.max)pause()},380)};
+time.oninput=()=>{pause();draw()};policy.onchange=draw;cell.onchange=()=>{pause();time.value=0;draw()};condition.onchange=compare;draw();compare();
+</script></html>
