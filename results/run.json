@@ -1,0 +1,40 @@
+{
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "machine": "AMD64",
+  "system": "Windows",
+  "split": {
+    "train": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "validation": [
+      4,
+      6
+    ],
+    "test": [
+      7,
+      8,
+      9
+    ]
+  },
+  "validation_seed": 2039,
+  "test_seed": 2051,
+  "bootstrap_seed": 764,
+  "masks": 8,
+  "bootstrap_samples": 10000,
+  "code": {
+    "__init__.py": "9bd035142847f5d44cd55d313c6d887fdb5eed98ece7183a26697f052a051031",
+    "data.py": "69b9ffdf5c8c4b53fd336108164b3fa3faa7583e13b79b18fa6d2343e4c0d0e1",
+    "experiment.py": "d6a19984c5f496e684c947492a6cf9f7fff8af0b381ae184666e150a5c80dc8d",
+    "policies.py": "e99250897bd4ab611936727b0cf7bc2a2487958eaf22d9580598059a3d1c5a92",
+    "replay.py": "e4c970b720c8e2a3b753460658a3858ec3eb178acbc279bc0730ea00b2a3f57b"
+  },
+  "inputs": {
+    "immerse.csv": "a268bc37c7b8b37b2d35647995999a419a48e0fbf7bb702cc10ad7a9a73ff9aa",
+    "sha256.json": "9d5fa85ebb4098c1be461488fb62cb26b574aa07fb6148a342502e00e9ddbf4d"
+  },
+  "status": "complete"
+}
