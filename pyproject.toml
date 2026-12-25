@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "beamqueue"
+version = "1.0.0"
+description = "Equal-budget 60 GHz multi-link beam-sweep scheduling on DeepSense 6G with delayed and erased feedback"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Mohamed Abuain" }]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy==2.3.5",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["beamqueue*"]
